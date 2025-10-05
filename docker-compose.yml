@@ -1,0 +1,41 @@
+services:
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    env_file:
+      - .env
+    volumes:
+      - ./minio:/data
+    networks:
+      - de_network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:9000/minio/health/live" ]
+      interval: 10s
+      retries: 5
+
+  de_psql:
+    image: postgres:15
+    container_name: de_psql
+    ports:
+      - "5432:5432"
+    env_file:
+      - .env
+    volumes:
+      - ./postgresql:/var/lib/postgresql/data
+    networks:
+      - de_network
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-U", "admin", "-d", "legal_db" ]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+
+
+networks:
+  de_network:
+    driver: bridge
+    name: de_network
